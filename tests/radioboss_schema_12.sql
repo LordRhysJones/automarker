@@ -1,0 +1,4 @@
+CREATE TABLE version (ver INT);
+CREATE TABLE taginfo (track_id INTEGER PRIMARY KEY, modified_tag DOUBLE, title TEXT, artist TEXT, album TEXT, year TEXT, comment TEXT, genre TEXT, replaygain_t TEXT, replaygain_a TEXT, modified_len DOUBLE, length INT, publisher TEXT, albumartist TEXT, composer TEXT, copyright TEXT, tracknumber TEXT, lyrics TEXT) WITHOUT ROWID;
+CREATE TABLE tracks2 (track_id INTEGER PRIMARY KEY, fn TEXT UNIQUE NOT NULL, valid INT, bpm TEXT, rating INT, gender INT, language TEXT, lastplayed TEXT, playcount INT, intro INT, outro INT, cuein INT, cueout INT, fadein INT, fadeout INT, mixpoint INT, level DOUBLE, identifier TEXT, disablesong INT, startdate TEXT, enddate TEXT, hookin TEXT, hookout TEXT, voiceins TEXT, voiceinsparams TEXT, field1 TEXT, field2 TEXT, field3 TEXT, field4 TEXT, field5 TEXT, dateadded TEXT, tagslist TEXT, lastplayedhistory TEXT, mixstart INT, daypart TEXT);
+CREATE TABLE libraries (id INTEGER PRIMARY KEY, name TEXT UNIQUE NOT NULL);

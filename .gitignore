@@ -1,0 +1,20 @@
+# personal data and results: never publish
+/data/
+/backups/
+/reports/
+*.db
+*.db-shm
+*.db-wal
+*.log
+settings.json
+window.ini
+
+# large downloads and build output
+/.venv/
+/tools/
+/models/
+/build/
+/dist/
+__pycache__/
+.pytest_cache/
+.claude/
