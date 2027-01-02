@@ -60,7 +60,8 @@ If the track was edited in RadioBOSS between steps 1 and 3, nothing is overwritt
 
 ## The Remote API
 
-Optional and read-only (`status`, `readtag`). RadioBOSS starts it only when a password is set (Settings > API).
+For markers it is optional and read-only (`status`, `readtag`); the scheduler is changed through it, see
+[SYNDICATED_SHOWS.md](SYNDICATED_SHOWS.md). RadioBOSS starts it only when a password is set (Settings > API).
 `writetag` is not used: it takes the complete tag, so it could alter titles and the audio files. Differences reported
 through the API count as failures only after it has proved, on a track that already has markers, that it reports the
 same numbers as the database.

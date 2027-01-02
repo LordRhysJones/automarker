@@ -143,6 +143,12 @@ class Settings:
     # performance
     workers: int = 3
     use_gpu: bool = True
+    shows_source: str = ""              # where new episodes arrive, empty = the Downloads folder
+    shows_folder: str = ""              # where prepared episodes are kept for RadioBOSS, empty = Music
+    shows_watch: bool = True            # prepare new episodes without being asked
+    shows_audd: bool = False            # ask AudD about unknown songs; the key is tool_secret("audd", "key")
+    shows_audd_limit: int = 900         # requests in any 31 days; the smallest plan includes 1,000 a month
+    shows_pause: bool = True            # rotation and ads stop while a show is on
     resume_on_start: bool = False
     # musical preferences
     trim_long_outros: bool = False

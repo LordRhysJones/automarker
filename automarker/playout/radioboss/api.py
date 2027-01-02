@@ -1,8 +1,8 @@
-"""Read-only client for RadioBOSS's Remote Control API.
+"""Client for RadioBOSS's Remote Control API.
 
-Used only as a second opinion after the database read-back: `readtag` reports what the
-running RadioBOSS program sees.  `writetag` is deliberately not used - it takes the whole
-tag, title and artist included, and could rewrite metadata inside the audio files.
+For markers it is only a second opinion after the database read-back: `readtag` reports what the running RadioBOSS
+program sees.  `writetag` is deliberately not used - it takes the whole tag, title and artist included, and could
+rewrite metadata inside the audio files.  The scheduler (schedule.py) is read and changed through this API only.
 """
 from __future__ import annotations
 
@@ -42,6 +42,10 @@ class RadioBossApi:
             return ET.fromstring(text)
         except ET.ParseError:
             raise ApiError(f"Unexpected answer from RadioBOSS: {text[:120]!r}") from None
+
+    def schedule(self, kind: str, **params: str) -> str:
+        """`list` answers with XML, `add`, `update`, `delete` and `run` with OK, `state` with on or off."""
+        return self._get("schedule", type=kind, **params)
 
     def status(self) -> dict[str, str]:
         root = self._xml("status")

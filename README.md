@@ -2,7 +2,8 @@
 
 Listens to every song in a radio playout library, works out Start, Mix Start, Fade In, Intro, Outro, Fade Out, Mix and
 End, saves them for your playout software and reads every one of them back. Everything runs on your own computer. Audio
-files are only read.
+files are only read. One optional feature for syndicated shows can send audio to a recognition service; it is off until
+you enter a key for it.
 
 ## Supported playout software
 
@@ -61,6 +62,13 @@ software that imports a file, press *Export* on the page *Playout Software* afte
 - **Jingles, voice tracks, files under 60 s and over 20 min are left out.** Change the rules in *Settings*.
 - The graphics card is used to separate vocals. Without an NVIDIA card it works too, but takes several times longer.
 
+## Syndicated shows (RadioBOSS only)
+
+AutoMarker can also look after weekly shows. It picks up each new episode, finds the songs of its text track list in the
+audio, writes a cue file so RadioBOSS shows the right titles, and schedules the show while rotation and ads pause. The page
+*RadioBOSS Scheduler* shows and changes RadioBOSS's events. This needs RadioBOSS's API and is new: it was
+tried with RadioBOSS 7.2.5.0, but not at a live station yet. See [docs/SYNDICATED_SHOWS.md](docs/SYNDICATED_SHOWS.md).
+
 Command line: `automarker-cli.exe [--tool <id>] status | process | resume | restore <run> | show <file> | export <file>`
 
 ## Parts
@@ -71,6 +79,7 @@ Command line: `automarker-cli.exe [--tool <id>] status | process | resume | rest
 | `automarker/analysis` | Decoding, loudness, beats, sections, vocals |
 | `automarker/recommend.py` | From measurements to markers, confidence and reasons |
 | `automarker/processor.py` | Bulk runs, retries, resuming, restoring |
+| `automarker/shows` | Syndicated shows: episodes, track lists, finding songs, cue files |
 | `automarker/ui` | The desktop interface |
 | `docs` | How each tool stores markers, and how that was checked |
 

@@ -72,10 +72,7 @@ class RadioBossService(PlayoutService):
         return ConnectionState.CONNECTED, f"RadioBOSS {inst.version} - {n['tracks']} known tracks"
 
     def _connect_api(self, inst: Installation, pid: Optional[int], diag: list[Diagnostic]) -> None:
-        name = "Remote API (optional second check)"
-        if not self.settings.use_api_check:
-            diag.append(Diagnostic(name, None, "Switched off in Settings"))
-            return
+        name = "Remote API (scheduler, second check)"
         if not pid or not inst.api_enabled:
             diag.append(Diagnostic(name, None, "Off. To use it, set a password and enable it in RadioBOSS: "
                                                "Settings > API"))
@@ -91,6 +88,9 @@ class RadioBossService(PlayoutService):
             diag.append(Diagnostic(name, False, str(e)))
             return
         self.api = api
+        if not self.settings.use_api_check:
+            diag.append(Diagnostic(name, True, "Connected. The second check of markers is switched off in Settings"))
+            return
         self.api_trusted = self._calibrate_api()
         diag.append(Diagnostic(name, True, f"Connected, RadioBOSS {info.get('version', '?')}" +
                                ("" if self.api_trusted else
@@ -112,7 +112,7 @@ class RadioBossService(PlayoutService):
 
     def _second_check(self, path: str, out: WriteOutcome, tol: int) -> None:
         """The running RadioBOSS must not report something different from its database."""
-        if self.api is None:
+        if self.api is None or not self.settings.use_api_check:
             return
         try:
             seen = self.api.read_markers(path)

@@ -13,6 +13,8 @@ from ..config import Settings, db_path
 from ..db import Database
 from ..processor import BulkProcessor
 from ..playout import ConnectionState, TrackRow, create
+from ..playout.radioboss.schedule import Scheduler, sync
+from ..shows.keeper import Keeper, backups, slots
 
 
 class Core(QObject):
@@ -26,6 +28,8 @@ class Core(QObject):
     tool_change = Signal(str)           # the user chose another playout tool
     message = Signal(str, bool)             # text, is_error
     job_finished = Signal(object, object)
+    shows_changed = Signal()
+    show_progress = Signal(str, str)        # show id, what is happening ("" = finished)
 
     def __init__(self):
         super().__init__()
@@ -46,14 +50,25 @@ class Core(QObject):
         self.timer = QTimer(self)
         self.timer.timeout.connect(self._tick)
         self.pool = ThreadPoolExecutor(4, "job")
+        self.keeper: Optional[Keeper] = None        # syndicated shows, only with RadioBOSS
+        self._fetching = self._resuming = False
+        self.show_timer = QTimer(self)
+        self.show_timer.timeout.connect(self.look_after_shows)
+        if self.service.info.id == "radioboss":
+            self.keeper = Keeper(self.settings, self.db.event)
 
     def start(self) -> None:
         self.connect_tool()
         self.timer.start(3000)
+        if self.keeper:
+            self.show_timer.start(60_000)
 
     def shutdown(self) -> None:
         self.timer.stop()
+        self.show_timer.stop()
         self._scan_stop.set()
+        if self.keeper:
+            self.keeper.stop.set()
         self.processor.stop(30)
         self.pool.shutdown(wait=False, cancel_futures=True)
         self.db.close()
@@ -76,6 +91,59 @@ class Core(QObject):
 
     def _deliver(self, call: Callable, value) -> None:
         call(value)
+
+    # -- syndicated shows ---------------------------------------------------
+    @property
+    def scheduler(self) -> Optional[Scheduler]:
+        api = getattr(self.service, "api", None)
+        return Scheduler(api, backups()) if api else None
+
+    def sync_shows(self) -> tuple[int, int, int]:
+        """Bring AutoMarker's own events in RadioBOSS up to date.  Runs in the background."""
+        scheduler = self.scheduler
+        if scheduler is None:
+            raise RuntimeError("RadioBOSS's API is not connected, so its schedule was not changed")
+        return sync(scheduler, slots(self.keeper.book.shows), self.settings.shows_pause)
+
+    def look_after_shows(self, asked: bool = False) -> None:
+        if not self._resuming and self.scheduler:
+            self._resuming = True
+
+            def over(_):
+                self._resuming = False
+            self.run(lambda s=self.scheduler: self.keeper.resume(s), over, over)
+        if self._fetching or not (asked or self.settings.shows_watch) or not self.keeper.book.shows:
+            return
+        self._fetching = True
+        if asked:
+            self.keeper.failed.clear()
+
+        def work():
+            new = self.keeper.fetch_new(self.db, self.show_progress.emit)
+            problem = ""
+            if new and any(s.scheduled for s in new):
+                try:
+                    self.sync_shows()
+                except Exception as e:
+                    problem = str(e)
+                    self.db.event(f"New episode is ready, but: {problem}", "error")
+            return new, problem
+
+        def done(result):
+            self._fetching = False
+            new, problem = result
+            self.shows_changed.emit()
+            if problem:
+                self.message.emit(f"The new episode is ready, but: {problem}", True)
+            elif new:
+                self.message.emit("New episode ready: " + ", ".join(s.name for s in new), False)
+            elif asked and not self.keeper.problems:
+                self.message.emit("No new episodes", False)
+
+        def failed(text):
+            self._fetching = False
+            self.message.emit(text, True)
+        self.run(work, done, failed)
 
     # -- playout tool -------------------------------------------------------
     def connect_tool(self, then: Callable = lambda: None) -> None:

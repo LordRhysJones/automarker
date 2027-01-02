@@ -14,6 +14,7 @@ from ..config import DataFolderError, Settings, data_dir
 from .core import Core
 from .editor import Editor, TransitionPage
 from .pages import STATE_COLORS, Bulk, Connection, Dashboard, Library, Logs, Queue, Reports, SettingsPage, choose_tool, confirm
+from .shows import SchedulerPage, ShowsPage
 from .widgets import BAD, OK, PANEL, apply_theme, label
 
 
@@ -56,10 +57,12 @@ class MainWindow(QMainWindow):
         self.pages: dict[str, QWidget] = {}
         self.buttons: dict[str, QPushButton] = {}
         group = QButtonGroup(self)
+        extra = [("shows", "Syndicated Shows", ShowsPage(core)), ("scheduler", "RadioBOSS Scheduler",
+                                                                 SchedulerPage(core, self.go))] if core.keeper else []
         for key, text, page in (
                 ("dashboard", "Dashboard", Dashboard(core, self.go)), ("library", "Music Library", Library(core)),
                 ("bulk", "Bulk Auto-Marker", Bulk(core)), ("editor", "Waveform Editor", Editor(core)),
-                ("transition", "Transition Preview", TransitionPage(core)), ("queue", "Processing Queue", Queue(core)),
+                ("transition", "Transition Preview", TransitionPage(core)), *extra, ("queue", "Processing Queue", Queue(core)),
                 ("logs", "Verification & Logs", Logs(core)), ("reports", "Reports", Reports(core)),
                 ("connection", "Playout Software", Connection(core)), ("settings", "Settings", SettingsPage(core))):
             b = QPushButton(text.replace("&", "&&"))
@@ -146,8 +149,9 @@ class MainWindow(QMainWindow):
         e.accept()
 
     def release(self) -> None:
-        for name in ("editor", "transition"):
-            self.pages[name].player.stop()
+        for name in ("editor", "transition", "shows"):
+            if name in self.pages:
+                self.pages[name].player.stop()
         QSettings(str(data_dir() / "window.ini"), QSettings.Format.IniFormat).setValue("geometry", self.saveGeometry())
         self.core.shutdown()
 
